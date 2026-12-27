@@ -66,24 +66,32 @@ class Olama_Core_Academic_Admin {
         }
         echo '</strong></div></div>';
 
-        echo '<nav class="olama-tabs olama-anchor-tabs" aria-label="' . esc_attr__('أقسام الإدارة الأكاديمية', 'olama-core') . '">';
-        echo '<a class="olama-tab" href="#academic-context">' . esc_html__('السياق الحالي', 'olama-core') . '</a>';
-        echo '<a class="olama-tab" href="#academic-years">' . esc_html__('السنوات والربط', 'olama-core') . '</a>';
-        echo '<a class="olama-tab" href="#academic-semesters">' . esc_html__('الفصول الدراسية', 'olama-core') . '</a>';
-        echo '<a class="olama-tab is-danger" href="#academic-closeout">' . esc_html__('الإغلاق والأرشفة', 'olama-core') . '</a></nav>';
-
-        echo '<section class="olama-section" id="academic-context">';
-        $this->render_context_form($years, $current);
-        echo '</section><section class="olama-section" id="academic-years">';
-        $this->render_years($years, $current);
-        $this->render_source_mappings($years);
-        $this->render_year_form($edit_year);
-        echo '</section><section class="olama-section" id="academic-semesters">';
-        $this->render_semesters($selected_year, $semesters, $current);
-        $this->render_semester_form($years, $edit_semester, $selected_year_id);
-        echo '</section><section class="olama-section olama-danger-zone" id="academic-closeout">';
-        $this->render_closeout($years, $current);
-        echo '</section></div></div>';
+        $sections = array('context'=>'السياق الحالي', 'years'=>'السنوات والربط', 'semesters'=>'الفصول الدراسية', 'closeout'=>'الإغلاق والأرشفة');
+        if (class_exists('Olama_Users_Navigation')) {
+            $sections = Olama_Users_Navigation::allowed_tabs('olama-core-academic-calendar');
+        }
+        echo '<nav class="olama-tabs olama-anchor-tabs" aria-label="أقسام الإدارة الأكاديمية">';
+        foreach ($sections as $key => $label) {
+            echo '<a class="olama-tab" href="#academic-' . esc_attr($key) . '">' . esc_html($label) . '</a>';
+        }
+        echo '</nav>';
+        foreach ($sections as $key => $label) {
+            echo '<section class="olama-section' . ('closeout' === $key ? ' olama-danger-zone' : '') . '" id="academic-' . esc_attr($key) . '">';
+            if ('context' === $key) {
+                $this->render_context_form($years, $current);
+            } elseif ('years' === $key) {
+                $this->render_years($years, $current);
+                $this->render_source_mappings($years);
+                $this->render_year_form($edit_year);
+            } elseif ('semesters' === $key) {
+                $this->render_semesters($selected_year, $semesters, $current);
+                $this->render_semester_form($years, $edit_semester, $selected_year_id);
+            } elseif ('closeout' === $key) {
+                $this->render_closeout($years, $current);
+            }
+            echo '</section>';
+        }
+        echo '</div></div>';
     }
 
     private function render_context_form($years, $current) {
@@ -420,6 +428,12 @@ class Olama_Core_Academic_Admin {
     }
 
     private function authorize_post($nonce_action) {
+        $section = strpos($nonce_action, 'archive') !== false ? 'closeout' :
+            (strpos($nonce_action, 'semester') !== false ? 'semesters' :
+            (strpos($nonce_action, 'context') !== false ? 'context' : 'years'));
+        if (class_exists('Olama_Users_Navigation') && !current_user_can('olama_page_core_academic_calendar_tab_' . $section)) {
+            wp_die('Access denied.', '', array('response'=>403));
+        }
         $this->authorize();
         check_admin_referer($nonce_action);
     }

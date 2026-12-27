@@ -24,10 +24,10 @@ class Olama_Core_Admin {
     }
 
     public function register_menu() {
-        add_menu_page('Olama Core', 'Olama Core', 'manage_options', 'olama-core', array($this, 'dashboard'), 'dashicons-database-view', 56);
-        add_submenu_page('olama-core', 'نظرة عامة', 'نظرة عامة', 'manage_options', 'olama-core', array($this, 'dashboard'), 1);
-        add_submenu_page('olama-core', 'مستكشف البيانات', 'مستكشف البيانات', 'manage_options', 'olama-core-directory', array($this, 'directory'), 2);
-        add_submenu_page('olama-core', 'الملفات الشاملة', 'الملفات الشاملة', 'manage_options', 'olama-core-profiles', array($this, 'profiles'), 3);
+        add_menu_page('Olama Core', 'Olama Core', 'olama_access_core', 'olama-core', array($this, 'dashboard'), 'dashicons-database-view', 56);
+        add_submenu_page('olama-core', 'نظرة عامة', 'نظرة عامة', 'olama_page_core', 'olama-core', array($this, 'dashboard'), 1);
+        add_submenu_page('olama-core', 'مستكشف البيانات', 'مستكشف البيانات', 'olama_page_core_directory', 'olama-core-directory', array($this, 'directory'), 2);
+        add_submenu_page('olama-core', 'الملفات الشاملة', 'الملفات الشاملة', 'olama_page_core_profiles', 'olama-core-profiles', array($this, 'profiles'), 3);
         // Contextual and legacy routes remain available without crowding the visible submenu.
         add_submenu_page(null, 'البيانات الأكاديمية', 'البيانات الأكاديمية', 'manage_options', 'olama-core-academic-info', array($this, 'academic_info'));
         add_submenu_page(null, 'لوحة العائلة 360', 'لوحة العائلة 360', 'manage_options', 'olama-core-family-360', array($this, 'family_360'));
@@ -42,7 +42,7 @@ class Olama_Core_Admin {
     }
 
     public function register_health_menu() {
-        add_submenu_page('olama-core', 'صحة النظام', 'صحة النظام', 'manage_options', 'olama-core-health', array($this, 'health'));
+        add_submenu_page('olama-core', 'صحة النظام', 'صحة النظام', 'olama_page_core_health', 'olama-core-health', array($this, 'health'));
     }
 
     public function enqueue_admin_assets($hook_suffix) {
@@ -60,7 +60,7 @@ class Olama_Core_Admin {
     }
 
     public function dashboard() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can('manage_options') && !current_user_can('olama_page_core')) {
             wp_safe_redirect(admin_url('admin.php?page=olama-core-users'));
             exit;
         }
@@ -285,6 +285,7 @@ class Olama_Core_Admin {
 
         echo '<nav class="olama-tabs" aria-label="أقسام مستكشف البيانات">';
         foreach ($tabs as $tab => $label) {
+            if (class_exists('Olama_Users_Navigation') && !current_user_can('olama_page_core_directory_tab_' . $tab)) continue;
             $url = add_query_arg(array('page' => 'olama-core-directory', 'tab' => $tab), admin_url('admin.php'));
             $class = 'olama-tab' . ($tab === $active_tab ? ' is-active' : '');
             echo '<a class="' . esc_attr($class) . '" href="' . esc_url($url) . '">' . esc_html($label) . '</a>';
